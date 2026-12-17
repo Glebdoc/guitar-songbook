@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guitar songbook</title>
+<meta name="claude:search" content="A guitar songbook app that keeps every studied arrangement in one place: pick a song from the library and open its workbench with tablature, a fretboard showing fingers, playback with guitar effects, a metronome, slow practice of hard bars, movable chord positions and sync to a recording loaded from your device. Includes a fingerstyle Munchausen film theme and a solo-guitar «-140».">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b1a12"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1e2c0,#1c1310);--panel:light-dark(#fbf3e1,#281c17);--ink:light-dark(#2b1a12,#f1e2c0);--mute:light-dark(#7a6250,#b39d86);--line:light-dark(#c9ad80,#5a4436);--str:light-dark(#9c7f5c,#6f5747);--mel:light-dark(#2b1a12,#f6ead2);--acc:light-dark(#8a6d52,#a88f78);--voc:light-dark(#7a3d9e,#c9a3e6);--sel:#1f63e0;--flag:#e0261b;--ok:#1b8a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.on{background:var(--flag);border-color:var(--flag);color:#fff}
+select,input[type=number],input[type=text],textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font-size:16px}
+textarea{width:100%;font:14px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);min-height:130px}
+input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
+label{font-size:14px;color:var(--mute)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:20px max(4vw,16px) 8px}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px;max-width:62ch}
+.transport{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px max(4vw,16px)}
+.transport .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.transport input[type=number]{width:76px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chips button{min-height:40px;padding:2px 10px;font-size:14px;text-align:left;line-height:1.2}
+.chips button small{display:block;color:var(--mute);font-size:13px}
+.chips button.act{background:var(--ink);color:var(--bg)}.chips button.act small{color:var(--bg);opacity:.8}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;width:0;background:#1f63e0}
+#pstat{font-size:15px;font-weight:600;min-height:1.5em}
+.prow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.prow input[type=number]{width:76px}
+.met{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.met input[type=range]{width:90px}
+#beats{display:inline-flex;gap:5px}
+#beats i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);display:block}
+#beats i.on{background:var(--ink);border-color:var(--ink)}
+#beats i.on.acc{background:#1f63e0;border-color:#1f63e0}
+.fbw{flex-basis:100%;display:grid;gap:2px}
+.fbw .cap{font-size:14px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}
+.fbw .cap b{color:var(--ink)}
+#fb{width:100%;height:150px;display:block}
+.fbw.off #fb,.fbw.off .cap span{display:none}
+@media(max-height:700px){#fb{height:116px}}
+#pos{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:16px max(4vw,16px) 40px;align-items:start}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+#bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.bar{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 12px}
+.bar.loop{box-shadow:inset 0 0 0 2px var(--sel)}
+.bh{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:4px}
+.bh b{font-size:15px}
+.bh .sec{background:var(--ink);color:var(--bg);border-radius:6px;padding:0 7px;font-weight:600}
+.bh button{min-height:32px;padding:0 10px;font-size:14px;margin-left:auto}
+.ch{position:relative;height:20px;font-size:14px;font-weight:600}
+.ch span{position:absolute}
+.ch{height:30px}
+.chb{position:absolute;top:0;min-height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:transparent;font:inherit;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
+.chb span{position:static}.chb .dim{color:var(--mute);font-weight:400}
+.chb small{font-weight:400;color:var(--mute);font-size:12px}
+.chb.moved{border-color:#1f63e0;background:rgba(31,99,224,.08)}.chb.moved small{color:#1f63e0}
+.chb:hover{border-color:var(--ink)}
+#chpop{position:absolute;z-index:50;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);width:300px}
+#chpop[hidden]{display:none}
+#chpop h3{margin:0 0 8px;font-size:15px}
+#chpop .opt{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;margin:0 0 6px;text-align:left}
+#chpop .opt.act{background:var(--ink);color:var(--bg)}
+#chpop .opt code{font-size:13px;letter-spacing:.08em}
+#chpop label{display:flex;gap:6px;align-items:center;font-size:14px;margin-top:6px}
+.tab{position:relative;height:150px;margin:2px 4px 0 18px}
+.s{position:absolute;left:0;right:0;height:1px;background:var(--str)}
+.sl{position:absolute;left:-18px;font-size:13px;color:var(--mute);transform:translateY(-50%)}
+.bt{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--line)}
+.bt.b0{width:2px;background:var(--str)}
+.n{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;min-height:0;padding:0 3px;border-radius:6px;font-size:13px;line-height:20px;font-weight:700;background:var(--panel);border:1px solid transparent;color:var(--mel);font-variant-numeric:tabular-nums}
+.n.a{color:var(--acc);font-weight:400}
+.n.ed{border-color:var(--ok)}
+.n.mute{text-decoration:line-through;opacity:.45}
+.n.flag{background:var(--flag);color:#fff;border-color:var(--flag)}
+.n.sel{outline:3px solid var(--sel);outline-offset:1px;z-index:2}
+.n.hit{background:var(--sel);color:#fff}
+.voc{position:relative;height:62px;margin:0 4px 2px 18px;border-bottom:1px dashed var(--line)}
+.voc .vl{position:absolute;left:-18px;top:0;font-size:11px;color:var(--voc);font-weight:700}
+.vn{position:absolute;height:16px;min-height:0;padding:0 3px;border-radius:5px;border:0;background:var(--voc);color:var(--panel);font-size:11px;line-height:16px;font-weight:700;text-align:left;overflow:hidden;white-space:nowrap;cursor:pointer}
+.vn.hit{background:var(--sel);color:#fff}
+.novoc .voc{display:none}
+.ly{position:absolute;top:45px;font-size:12px;line-height:14px;color:var(--ink);white-space:nowrap;pointer-events:none}
+
+.dur{position:absolute;height:3px;border-radius:2px;background:var(--ink);opacity:.18;transform:translateY(9px)}
+.ph{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--sel);border-radius:2px;display:none;pointer-events:none}
+aside{position:sticky;top:76px;display:grid;gap:14px}
+@media(max-width:980px){aside{position:static}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:17px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:2px 0}
+.row output{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{min-height:40px;padding:0 10px;font-size:15px}
+.pre.act{background:var(--ink);color:var(--bg)}
+#insp .big{font-size:22px;font-weight:700}
+#insp .meta{color:var(--mute);font-size:14px}
+#flist{margin:0;padding-left:18px;font-size:14px}
+#flist li{cursor:pointer;margin:3px 0}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.vid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px 24px;padding:14px max(4vw,16px) 4px;align-items:start}
+@media(max-width:760px){.vid{grid-template-columns:minmax(0,1fr)}}
+.vid video{width:100%;border-radius:12px;background:#000;aspect-ratio:var(--asp,4/3);display:none}
+.vid.has video{display:block}.vid.has .ph0{display:none}
+.ph0{aspect-ratio:var(--asp,4/3);border:2px dashed var(--line);border-radius:12px;display:grid;place-content:center;gap:10px;text-align:center;padding:20px;background:var(--panel)}
+.ph0.over{border-color:var(--sel)}
+.ph0 label.pri{display:inline-grid;place-items:center;min-height:48px;padding:0 20px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;cursor:pointer}
+#vmsg{font-size:15px;font-weight:600;color:var(--flag);min-height:0;margin:6px 0 0}
+.vid h2{font-size:19px;margin:0 0 6px}
+.vid .row{grid-template-columns:120px minmax(0,1fr) 56px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;display:grid;gap:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);padding:0 max(4vw,16px)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+audio{width:100%;margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.topnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(4vw,16px);background:var(--ink);color:var(--bg)}
+.topnav .brand{color:var(--bg);font-weight:700;font-size:18px;text-decoration:none;margin-right:8px}
+.songtabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.songtabs a{color:var(--bg);text-decoration:none;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);min-height:40px;display:inline-flex;align-items:center}
+.songtabs a[aria-current]{background:var(--bg);color:var(--ink);font-weight:600}
+#inst{background:var(--bg);color:var(--ink)}
+#insthelp{margin:0;padding:12px max(4vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+#lib{padding:28px max(4vw,16px) 48px;max-width:1240px}
+#lib h1{font-size:40px;line-height:1.05;margin:0 0 8px}
+#lib>p{max-width:70ch;margin:0 0 24px;color:var(--mute)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.song{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink)}
+.song:hover{border-color:var(--ink)}
+.song h2{margin:0;font-size:24px;line-height:1.15}
+.song .by{color:var(--mute);margin-top:-6px}
+.song svg{width:100%;height:84px;display:block}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.facts span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.mine{font-size:14px;color:var(--mute)}
+.open{justify-self:start;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 16px;font-weight:600}
+#loadmsg{padding:40px max(4vw,16px);font-size:18px}
+.novoice .vonly{display:none!important}
+.bar.hl{background:color-mix(in srgb,#d0472a 12%,var(--panel));border-color:#d0472a;box-shadow:inset 4px 0 0 #d0472a}
+.bar.hl .sec{background:#d0472a;color:#fff}
+
+.songtabs a{white-space:nowrap;flex:none}
+.txm,.xclose{display:none}
+#chpop{width:min(300px,calc(100vw - 16px))}
+@media(max-width:700px){
+ body{font-size:15px}
+ .topnav{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px}
+ .topnav .brand{font-size:17px}
+ .songtabs{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px;scroll-snap-type:x proximity}
+ .songtabs::-webkit-scrollbar{display:none}
+ .songtabs a{scroll-snap-align:start;min-height:40px}
+ #inst{min-height:36px;font-size:14px;padding:0 10px}
+ header{padding:14px 12px 4px}
+ header p{font-size:14px}
+ .transport{padding:8px 12px;gap:6px 10px}
+ .txm{display:inline-flex;align-items:center}
+ .transport:not(.txopen)>:not(.grp:first-child):not(#pos):not(.fbw){display:none}
+ .transport.txopen{max-height:85vh;overflow-y:auto}
+ .fbw .cap span{display:none}
+ #fb{height:118px}
+ .vid{padding:12px 12px 4px}
+ .legend{padding:0 12px}
+ main{display:flex;flex-direction:column;align-items:stretch;padding:12px 12px 32px;gap:14px}
+ aside{order:-1;gap:10px}
+ aside .card{padding:0}
+ aside .card>h2{margin:0;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+ aside .card>h2::after{content:"▾";color:var(--mute);transition:transform .15s}
+ aside .card.shut>h2::after{transform:rotate(-90deg)}
+ aside .card>:not(h2){margin-left:14px;margin-right:14px}
+ aside .card>:last-child{margin-bottom:14px}
+ aside .card.shut>:not(h2){display:none}
+ body:not(.hassel) #insp{display:none}
+ body.hassel #insp{position:fixed;left:8px;right:8px;bottom:8px;z-index:40;max-height:62vh;overflow-y:auto;box-shadow:0 -6px 28px rgba(0,0,0,.28);padding:0 0 4px}
+ body.hassel #insp>h2{cursor:default}body.hassel #insp>h2::after{content:none}
+ body.hassel #insp .xclose{display:inline-flex;align-items:center;min-height:36px;margin-left:auto}
+ body.hassel #insp.shut>:not(h2){display:block}
+ body.hassel{padding-bottom:62vh}
+ #bars{gap:10px}
+ .bar{padding:8px 6px 10px}
+ .row{grid-template-columns:96px minmax(0,1fr) 44px}
+ #lib{padding:20px 12px 40px}
+ #lib h1{font-size:32px}
+}
+
+.pl{position:relative;height:0;margin:0 4px 0 18px;display:none}
+body.perc .pl{display:block;height:22px;margin-top:6px;border-top:1px dashed var(--line)}
+.pl::before{content:"perc";position:absolute;left:-19px;top:5px;font-size:9px;color:var(--mute)}
+.pm{position:absolute;top:3px;transform:translateX(-50%);font-size:13px;line-height:16px;font-weight:700;color:#b5461f}
+.pm.pg{opacity:.55;font-size:20px;line-height:14px}
+.pm.hit{color:var(--sel)}
+.pgrp select{min-height:40px;padding:4px 8px;font-size:14px}
+.pgrp input[type=range]{width:80px}
+#perchelp{flex-basis:100%;margin:0;font-size:13px;color:var(--mute);display:none}
+body.perc #perchelp{display:block}
+/* practice page: settings on top, only the practised bars below */
+#pracpage{display:none;padding:12px max(4vw,16px) 0}
+body.pv #pracpage{display:block}
+#pracbot{display:none;padding:0 max(4vw,16px) 40px}
+body.pv #pracbot{display:block}
+body.pv #pracbot .card{max-width:640px}
+body.pv #pracpage .card{max-width:640px}
+body.pv aside,body.pv .legend,body.pv #vsec:not(.has),body.pv header p{display:none}
+body.pv main{grid-template-columns:minmax(0,1fr)}
+body.pv .bar.poff{display:none}
+#view[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#pcin{min-height:40px}
+#rst{font-size:18px;padding:0 12px}
+@media(max-width:700px){.transport .grp:first-child{gap:6px}.transport .grp:first-child button{padding:0 10px}}
+</style></head><body>
+<nav class="topnav" aria-label="Songbook"><a href="#" class="brand" id="home">Guitar songbook</a><div class="songtabs" id="tabs"></div><button id="inst" hidden aria-controls="insthelp">Install as app</button></nav>
+<p id="insthelp" hidden role="status">To install: in Chrome, open the ⋮ menu and choose “Add to home screen” or “Install app”. On an iPhone, use Safari's Share button, then “Add to Home Screen”. Once installed it opens full screen and works offline.</p>
+<section id="lib" hidden></section>
+<div id="wb" hidden>
+<header><div><h1 id="songT"></h1>
+<p id="songP"></p></div></header>
+<div class="transport">
+ <div class="grp"><button class="pri" id="play">Play</button><button id="stop">Stop</button><button id="rst" aria-label="Restart from the beginning">⏮</button><button class="txm" id="txmore" aria-expanded="false" aria-controls="txopts">Options</button><button id="view" aria-pressed="false">Practice</button></div>
+ <div class="grp"><label for="tempo">Tempo</label><input type="number" id="tempo" min="30" max="200" step="0.1" value="170.8"></div>
+ <div class="grp"><label><input type="checkbox" id="rect" checked> Recording's timing</label></div>
+ <div class="grp"><label><input type="checkbox" id="loop"> Loop bars</label><input type="number" id="lf" min="1" max="164" value="1" aria-label="Loop from bar"><span>to</span><input type="number" id="lt" min="1" max="164" value="8" aria-label="Loop to bar"></div>
+ <div class="grp"><label><input type="checkbox" id="follow" checked> Follow</label><label><input type="checkbox" id="solo"> Melody only</label></div>
+ <span id="pos">Bar 1</span>
+ <div class="met"><label><input type="checkbox" id="met"> Metronome</label><input type="range" id="metv" min="0" max="1" step=".01" value=".6" aria-label="Metronome volume"><label><input type="checkbox" id="cin"> Count-in bar</label><span id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+ <div class="grp pgrp"><label><input type="checkbox" id="percon"> Percussion</label><select id="perpat" aria-label="Percussion pattern"><option value="auto">Auto: follows the song</option><option value="ballad">Ballad: knock 1, slap 3</option><option value="pop">Backbeat: knock 1 &amp; 3, slap 2 &amp; 4</option><option value="drive">Driving, with ghost slaps</option></select><input type="range" id="perv" min="0" max="1" step=".01" value=".7" aria-label="Percussion volume"></div>
+ <p id="perchelp">Fingerstyle percussion, shown in the “perc” lane under each bar. <b>▼ knock</b>: heel of the picking hand (or the thumb's side) taps the top just below the bridge, a kick drum. <b>✕ slap</b>: the side of the thumb slaps the bass strings over the soundhole so they hit the frets, a snare; it mutes those strings for a moment, so let the melody ring on the top strings. <b>· ghost</b>: the same slap, barely touching.</p>
+ <label class="vonly"><input type="checkbox" id="vocon" checked> Voice melody</label>
+ <label><input type="checkbox" id="fbon" checked> Fretboard</label>
+ <div class="fbw" id="fbw"><div class="cap"><b id="fbt">Bar 3</b><span>Numbers are left-hand fingers (1 index … 4 little), 0 open string, ◇ harmonic. Dark: melody, light: accompaniment, blue: just played.<span class="vonly"> Purple square: the sung note, placed near your hand (an outline when it shares a guitar note's spot).</span></span></div><svg id="fb" role="img" aria-label="Guitar fretboard showing the notes that sound at the playhead"></svg></div>
+</div>
+<section class="vid" id="vsec"><div><video id="vid" playsinline controls aria-label="Original recording"></video>
+<div class="ph0" id="ph0"><b style="font-size:19px"><span id="phT"></span></b><label class="pri" for="ref">Choose video file</label><span class="hint" id="phH"></span></div>
+<p id="vmsg" role="status"></p></div>
+<div><h2>Sync to the original video</h2>
+<div class="drop"><label for="ref">Video or audio file of the performance</label><input type="file" id="ref" accept="video/*,audio/*,.mp4,.mov,.webm,.mp3,.m4a"></div>
+<p><label><input type="checkbox" id="sync" disabled> Guitar and bar cursor follow the video</label></p>
+<div class="row"><label for="v_rate">Speed</label><input type="range" id="v_rate" min=".5" max="1" step=".05" value="1"><output id="o_rate">100%</output></div>
+<div class="row"><label for="v_vol">Video volume</label><input type="range" id="v_vol" min="0" max="1" step=".01" value=".7"><output id="o_vvol">70%</output></div>
+<div class="row"><label for="v_off">Sync nudge</label><input type="range" id="v_off" min="-.3" max=".3" step=".01" value="0"><output id="o_off">0 ms</output></div>
+<div id="vhints"></div>
+</div></section>
+<div class="legend"><span><i style="background:var(--panel)"></i><b>Bold</b>: melody, light: accompaniment</span><span><i style="background:var(--flag)"></i>Flagged as wrong</span><span><i style="border-color:var(--ok);border-width:2px"></i>Edited</span><span><i style="background:var(--sel)"></i>Selected or playing</span><span class="pleg">Percussion (if on): ▼ knock, ✕ slap, · ghost slap</span><span class="vonly"><i style="background:var(--voc)"></i>Voice melody (lane above the chords)</span></div>
+<section id="pracpage" aria-label="Practice"></section>
+<main>
+ <section id="bars" aria-label="Tablature"></section>
+ <aside>
+  <div class="card" id="prac"><h2>Slow practice</h2>
+   <label>Hardest bars (by stretches, position shifts, speed and high frets). Tap one to practise it:</label>
+   <div class="chips" id="hard"></div>
+   <div class="prow"><label for="pf">Bars</label><input type="number" id="pf" min="1" max="164" value="2"><span>to</span><input type="number" id="pt" min="1" max="164" value="3"></div>
+   <div class="row"><label for="ps">Start speed</label><input type="range" id="ps" min="30" max="100" step="5" value="50"><output id="ops">50%</output></div>
+   <div class="row"><label for="pg">Target speed</label><input type="range" id="pg" min="50" max="120" step="5" value="100"><output id="opg">100%</output></div>
+   <div class="row"><label for="pst">Raise by</label><input type="range" id="pst" min="5" max="25" step="5" value="10"><output id="opst">10%</output></div>
+   <div class="row"><label for="prp">Repeats per step</label><input type="range" id="prp" min="1" max="6" step="1" value="2"><output id="oprp">2</output></div>
+   <div class="prow"><label for="pcin">Count-in</label><select id="pcin"><option value="off">Off</option><option value="step" selected>Before each speed step</option><option value="rep">Before every repeat</option></select></div>
+   <div class="btns" style="margin-top:8px"><button class="pri" id="pgo">Start practice</button><button id="pend">Stop</button></div>
+   <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+   <p id="pstat" role="status">Not practising. Speed 100%.</p>
+   <p class="hint">Loops the bars with the metronome on, starting slow and speeding up after each set of repeats. The count-in is one bar of clicks at the new speed; the first pass always gets one unless it is off. With the video loaded, the video slows down too (it can't go below 50%) and waits during the count-in.</p>
+  </div>
+  <div class="card" id="insp"><h2>Selected note <button class="xclose" id="iclose">Close</button></h2><div id="ib"><p class="meta">Nothing selected. Click a fret number in the tab.</p></div></div>
+  <div class="card"><h2>Guitar sound</h2>
+   <div class="btns" id="presets"></div>
+   <div id="fx" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h2>Mix and feel</h2><div id="mix"></div></div>
+  <div class="card vonly" id="lyrc"><h2>Lyrics</h2>
+   <p class="hint" style="margin-top:0">Type or paste the lyrics from your score and they appear under the voice lane, one syllable per sung note in order. Split words with hyphens (like Стран-но), use _ to skip a note, and start a line with @33 to jump to the first sung note of bar 33 (handy for repeated choruses). Lines starting with # are ignored. The lyrics are saved only in this browser, not in the shared page.</p>
+   <textarea id="lyr" rows="9" aria-label="Lyrics" placeholder="@17&#10;Стран-но ..."></textarea>
+   <p class="hint" id="lyrst" role="status"></p>
+   <p class="hint" id="lyrsec"></p>
+  </div>
+  <div class="card"><h2>Flagged notes <span id="fc" class="meta"></span></h2>
+   <ol id="flist"></ol>
+   <div class="btns" style="margin-top:8px"><button id="copy">Copy report</button><button id="undo">Undo</button><button id="reset">Clear all edits</button></div>
+   <p class="hint" id="copymsg">Paste the report into the chat so the arrangement can be corrected.</p>
+   <textarea id="report" readonly aria-label="Report text"></textarea>
+  </div>
+ </aside>
+</main>
+<section id="pracbot" aria-label="Practice settings"></section>
+</div>
+<p id="loadmsg" role="status" hidden></p>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cur=location.hash.slice(1);
+addEventListener('hashchange',()=>location.reload());
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function mine(s){
+ let ed={},ps={},parts=[];try{ed=JSON.parse(ls(s.store)||'{}')}catch(e){}try{ps=JSON.parse(ls(s.store+'-pos')||'{}')}catch(e){}
+ const v=Object.values(ed),fl=v.filter(e=>e.flag).length,chg=v.filter(e=>['s','f','vel','mute'].some(k=>k in e)).length,mv=Object.keys(ps).length;
+ if(fl)parts.push(fl+' flagged');if(chg)parts.push(chg+' edited');if(mv)parts.push(mv+' chord'+(mv>1?'s':'')+' moved');
+ return parts.length?'On this device: '+parts.join(', '):'Nothing flagged or edited yet';
+}
+function strip(s){ // a sketch of the song's opening melody, from the song index
+ const pts=s.sketch||[];if(!pts.length)return '';const lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]))||1,W=320,H=84,T=Math.max(...pts.map(p=>p[0]+p[2]));
+ return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${[0,1,2,3,4,5].map(k=>`<line x1="0" x2="${W}" y1="${8+k*13.6}" y2="${8+k*13.6}" stroke="currentColor" stroke-opacity=".25"/>`).join('')}${pts.map(p=>`<rect x="${p[0]/T*W}" y="${H-10-(p[1]-lo)/(hi-lo||1)*(H-20)}" width="${Math.max(3,p[2]/T*W-2)}" height="6" rx="3" fill="currentColor"/>`).join('')}</svg>`;
+}
+fetch('songs/index.json').then(r=>r.json()).then(list=>{
+ $('tabs').innerHTML=list.map(s=>`<a href="#${esc(s.id)}"${s.id===cur?' aria-current="page"':''}>${esc(s.title.split(' — ')[0])}</a>`).join('');
+ const s=list.find(x=>x.id===cur);
+ if(!s){
+  $('lib').hidden=false;document.title='Guitar songbook';
+  $('lib').innerHTML=`<h1>Guitar songbook</h1><p>Every piece arranged so far, each with its own workbench: tab, fretboard, playback, metronome, slow practice and chord positions. Your edits and settings are kept per song on this device.</p><div class="shelf">${list.map(s=>`<a class="song" href="#${esc(s.id)}"><h2>${esc(s.title)}</h2><div class="by">${esc(s.artist)}</div>${strip(s)}<p style="margin:0">${esc(s.note)}</p><div class="facts"><span>${s.bars} bars</span><span>${esc(s.keyname)}</span><span>${Math.round(s.tempo)} bpm</span>${s.positions?`<span>${s.positions} movable chords</span>`:''}${s.voice?'<span>voice melody lane</span>':''}</div><div class="mine">${esc(mine(s))}</div><span class="open">Open workbench</span></a>`).join('')}</div><p style="margin-top:24px">To add a song, ask Claude in the chat to arrange it the same way; it will appear here.</p>`;
+  return;
+ }
+ $('loadmsg').hidden=false;$('loadmsg').textContent='Loading '+s.title+'…';
+ return fetch('songs/'+s.file).then(async r=>{
+  const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('loadmsg').textContent=`Loading ${s.title}… ${Math.round(n/1024)} KB`}
+  const blob=new Blob(ch);return JSON.parse(await blob.text());
+ }).then(S=>{
+  window.SONG=S;document.title=S.title+' · Guitar songbook';
+  $('songT').textContent=S.title;$('songP').innerHTML=S.intro;
+  $('phT').textContent=S.ph;$('phH').innerHTML=S.phhint;$('vhints').innerHTML=S.hints.map(h=>`<p class="hint">${h}</p>`).join('');
+  document.documentElement.style.setProperty('--asp',S.aspect);
+  const nb=S.data.bars.length;['lf','lt','pf','pt'].forEach(id=>$(id).max=nb);
+  $('lf').value=S.loop[0];$('lt').value=S.loop[1];$('pf').value=S.prac[0];$('pt').value=S.prac[1];
+  $('tempo').value=S.tempo;
+  if(!(S.data.voc||[]).length)document.body.classList.add('novoice');
+  $('loadmsg').hidden=true;$('wb').hidden=false;
+  const sc=document.createElement('script');sc.src='app.js';sc.onload=()=>{if(!(S.data.voc||[]).length){const v=document.getElementById('voc');const r=v&&v.closest('.row');if(r)r.style.display='none'}};document.body.appendChild(sc);
+ });
+}).catch(e=>{$('loadmsg').hidden=false;$('loadmsg').textContent='Could not load the songbook: '+e.message});
+// installing: Chrome offers it once the page qualifies as an app (manifest + service worker, served over https)
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{const b=$('inst');let ask=null;
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
+ addEventListener('appinstalled',()=>{ask=null;b.hidden=true;$('insthelp').hidden=true});
+ b.onclick=async()=>{if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')b.hidden=true;ask=null}else $('insthelp').hidden=!$('insthelp').hidden};
+ // where Chrome hasn't offered it (yet), the button explains the menu route
+ if(!standalone)setTimeout(()=>{if(!ask)b.hidden=false},3000)}
+}
+</script>
+</body></html>

@@ -1,0 +1,358 @@
+[
+ {
+  "id": "munchausen",
+  "title": "Тот самый Мюнхгаузен — main theme",
+  "artist": "Alexey Rybnikov",
+  "bars": 53,
+  "tempo": 92,
+  "keyname": "A minor",
+  "voice": false,
+  "note": "Fingerstyle arrangement of the piano theme from the published score, synced to Rybnikov playing it himself.",
+  "store": "munch-workbench-v4",
+  "file": "munchausen.json",
+  "positions": 94,
+  "sketch": [
+   [
+    29,
+    52,
+    1
+   ],
+   [
+    30,
+    64,
+    1
+   ],
+   [
+    31,
+    62,
+    1
+   ],
+   [
+    32,
+    62,
+    3
+   ],
+   [
+    35,
+    60,
+    1
+   ],
+   [
+    36,
+    60,
+    3
+   ],
+   [
+    39,
+    59,
+    1
+   ],
+   [
+    40,
+    59,
+    3
+   ],
+   [
+    43,
+    57,
+    1
+   ],
+   [
+    44,
+    57,
+    3
+   ],
+   [
+    47,
+    59,
+    1
+   ],
+   [
+    48,
+    52,
+    8
+   ],
+   [
+    61,
+    52,
+    1
+   ],
+   [
+    62,
+    64,
+    1
+   ],
+   [
+    63,
+    62,
+    1
+   ],
+   [
+    64,
+    62,
+    3
+   ],
+   [
+    67,
+    60,
+    1
+   ],
+   [
+    68,
+    60,
+    3
+   ],
+   [
+    71,
+    59,
+    1
+   ],
+   [
+    72,
+    59,
+    3
+   ],
+   [
+    75,
+    57,
+    1
+   ],
+   [
+    76,
+    57,
+    3
+   ],
+   [
+    79,
+    59,
+    1
+   ],
+   [
+    80,
+    59,
+    4
+   ],
+   [
+    84,
+    52,
+    4
+   ],
+   [
+    93,
+    57,
+    1
+   ],
+   [
+    94,
+    69,
+    1
+   ],
+   [
+    95,
+    67,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "minus-140",
+  "title": "«-140»",
+  "artist": "Zemfira",
+  "bars": 164,
+  "tempo": 170.8,
+  "keyname": "D minor",
+  "voice": true,
+  "note": "Intro riff with bass, the recorded lead line, and fingerpicked verses and choruses, with the sung melody in its own lane.",
+  "store": "zemfira140-workbench-v3",
+  "file": "minus-140.json",
+  "positions": 321,
+  "sketch": [
+   [
+    2,
+    57,
+    2
+   ],
+   [
+    4,
+    61,
+    4
+   ],
+   [
+    8,
+    62,
+    4
+   ],
+   [
+    12,
+    64,
+    4
+   ],
+   [
+    16,
+    65,
+    2
+   ],
+   [
+    18,
+    67,
+    4
+   ],
+   [
+    22,
+    68,
+    4
+   ],
+   [
+    26,
+    69,
+    6
+   ],
+   [
+    32,
+    72,
+    4
+   ],
+   [
+    36,
+    70,
+    4
+   ],
+   [
+    40,
+    64,
+    2
+   ],
+   [
+    42,
+    67,
+    4
+   ],
+   [
+    46,
+    65,
+    2
+   ],
+   [
+    48,
+    65,
+    2
+   ],
+   [
+    50,
+    64,
+    14
+   ]
+  ]
+ },
+ {
+  "id": "krasota",
+  "title": "«Красота»",
+  "artist": "Zemfira",
+  "bars": 45,
+  "tempo": 65,
+  "keyname": "G♯ minor → G minor",
+  "voice": false,
+  "note": "The piano version from your video, set for fingerstyle guitar with a capo; transcribed from the recording and checked against the pianist’s hands.",
+  "store": "krasota-workbench-v1",
+  "file": "krasota.json",
+  "positions": 76,
+  "capo": "IV → III",
+  "sketch": [
+   [
+    0,
+    58,
+    4
+   ],
+   [
+    4,
+    59,
+    8
+   ],
+   [
+    12,
+    61,
+    1.3333
+   ],
+   [
+    13.3333,
+    63,
+    1.3333
+   ],
+   [
+    14.6667,
+    64,
+    1.3333
+   ],
+   [
+    16,
+    60,
+    4
+   ],
+   [
+    20,
+    61,
+    8
+   ],
+   [
+    28,
+    61,
+    1.3333
+   ],
+   [
+    29.3333,
+    63,
+    1.3333
+   ],
+   [
+    30.6667,
+    64,
+    1.3333
+   ],
+   [
+    32,
+    58,
+    4
+   ],
+   [
+    36,
+    59,
+    8
+   ],
+   [
+    44,
+    63,
+    1.3333
+   ],
+   [
+    45.3333,
+    67,
+    1.3333
+   ],
+   [
+    46.6667,
+    70,
+    1.3333
+   ],
+   [
+    48,
+    68,
+    4
+   ],
+   [
+    52,
+    61,
+    4
+   ],
+   [
+    56,
+    67,
+    4
+   ],
+   [
+    60,
+    58,
+    4
+   ]
+  ]
+ }
+]
