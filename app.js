@@ -430,6 +430,16 @@ function setView(pr){
  if(pr)barToTop($('pracpage'),false);else scrollTo({top:0});
 }
 $('view').onclick=()=>setView(!document.body.classList.contains('pv'));
+// ---------- keep the screen on ----------
+// While practising or playing, hold a screen wake lock so the phone doesn't dim or lock mid-bar.
+// The browser drops the lock whenever the page is hidden, so this re-checks every second and takes it back.
+let wake=null,wakeAsk=false;
+function keepAwake(){
+ const want=(PR.on||playing||(!vid.paused&&!!vid.currentSrc))&&document.visibilityState==='visible';
+ if(want&&!wake&&!wakeAsk&&navigator.wakeLock){wakeAsk=true;navigator.wakeLock.request('screen').then(l=>{wake=l;l.addEventListener('release',()=>{if(wake===l)wake=null})},()=>{}).finally(()=>{wakeAsk=false})}
+ else if(!want&&wake){const l=wake;wake=null;l.release().catch(()=>{})}
+}
+setInterval(keepAwake,1000);document.addEventListener('visibilitychange',keepAwake);
 try{if(localStorage.getItem(KEY+'-view')==='practice')setView(true)}catch(e){}
 // difficulty of each bar
 const hardBars=(()=>{
