@@ -310,12 +310,15 @@ function tick(){
 }
 const beatDots=[...document.querySelectorAll('#beats i')];let lastBeat=-9;
 function showBeat(step){const k=Math.floor(step/4);if(k===lastBeat)return;lastBeat=k;const bi=((k%4)+4)%4;beatDots.forEach((d,i)=>{d.classList.toggle('on',i===bi&&($('met').checked||step<playStart));d.classList.toggle('acc',i===0)})}
+// Bring bar b to the top of the screen (once per bar). A loop back to its first bar jumps at once rather than gliding,
+// so the start of the loop is in place before it, or its count-in, begins.
+function followTo(b){if(b===lastBar)return;const back=b<lastBar;lastBar=b;if($('follow').checked)barToTop($('b'+b),!back&&!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function draw(){
  if(!playing)return;const sd=stepDur();const step=mode==='video'?t2g(vid.currentTime-off()):stepAt(ctx.currentTime);
  showBeat(step);
- if(mode!=='video'&&step<playStart-.01&&step>=anchorStep-.01){$('pos').textContent=`Count-in: ${Math.floor((step-anchorStep)/4)+1}`}
+ if(mode!=='video'&&step<playStart-.01&&step>=anchorStep-.01){$('pos').textContent=`Count-in: ${Math.floor((step-anchorStep)/4)+1}`;followTo(Math.floor(playStart/16))}
  else if(step>=Math.max(0,mode==='video'?-99:playStart)-.01){const b=Math.max(0,Math.min(NB-1,Math.floor(step/16))),t=Math.max(0,step-b*16);
-  if(b!==lastBar){document.querySelectorAll('.ph').forEach(p=>p.style.display='none');lastBar=b;if($('follow').checked)barToTop($('b'+b),!matchMedia('(prefers-reduced-motion: reduce)').matches)}
+  if(b!==lastBar){document.querySelectorAll('.ph').forEach(p=>p.style.display='none');followTo(b)}
   const ph=$('ph'+b);ph.style.display='block';const fs=Math.floor(step*2)/2;if(fs!==fbStep)showAt(fs);ph.style.left=Math.min(100,t/16*100)+'%';
   $('pos').textContent=`Bar ${b+1}, beat ${Math.floor(t/4)+1}`+(mode==='video'?` · ${vid.currentTime.toFixed(1)}s`:'');
  }
@@ -379,7 +382,7 @@ function prNext(){
 let ciTimers=[];
 function vidCountIn(fromStep){
  ciTimers.forEach(clearTimeout);ciTimers=[];
- vid.pause();vid.currentTime=Math.max(0,g2t(fromStep)+off());
+ vid.pause();vid.currentTime=Math.max(0,g2t(fromStep)+off());followTo(Math.floor(fromStep/16));
  initAudio();ctx.resume?.();const beat=(g2t(fromStep+4)-g2t(fromStep))/(vid.playbackRate||1),t0=ctx.currentTime+.1;
  for(let i=0;i<4;i++){click(t0+i*beat,i===0);ciTimers.push(setTimeout(()=>{if(PR.on)$('pos').textContent=`Count-in: ${i+1}`},(.1+i*beat)*1000))}
  ciTimers.push(setTimeout(()=>{if(PR.on)vplay()},(.1+4*beat)*1000-60));

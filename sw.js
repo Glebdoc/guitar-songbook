@@ -2,7 +2,7 @@
 // Each request is answered from the cache at once and refreshed from the network in the background,
 // so a new version shows up the next time the app is opened.
 // Raise VERSION when files are added or removed, to clear out the old cache.
-const VERSION = 'songbook-v1';
+const VERSION = 'songbook-v2';
 const FILES = [
   './', 'index.html', 'app.js', 'manifest.webmanifest',
   'songs/index.json', 'songs/munchausen.json', 'songs/minus-140.json', 'songs/krasota.json',
@@ -10,7 +10,8 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's own HTTP cache, which could still hold the previous version
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -29,7 +30,8 @@ self.addEventListener('fetch', e => {
   const key = req.mode === 'navigate' ? './' : req;
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
-    const fresh = fetch(req).then(res => {
+    const own = url.origin === location.origin;
+    const fresh = fetch(own ? new Request(req.url, { cache: 'no-cache' }) : req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone());
       return res;
     }).catch(() => hit);
