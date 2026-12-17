@@ -2,7 +2,7 @@
 // Each request is answered from the cache at once and refreshed from the network in the background,
 // so a new version shows up the next time the app is opened.
 // Raise VERSION when files are added or removed, to clear out the old cache.
-const VERSION = 'songbook-v2';
+const VERSION = 'songbook-v3';
 const FILES = [
   './', 'index.html', 'app.js', 'manifest.webmanifest',
   'songs/index.json', 'songs/munchausen.json', 'songs/minus-140.json', 'songs/krasota.json',

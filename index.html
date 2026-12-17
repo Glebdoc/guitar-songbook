@@ -212,6 +212,11 @@ body.pv main{grid-template-columns:minmax(0,1fr)}
 body.pv .bar.poff{display:none}
 #view[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #pcin{min-height:40px}
+.ckrow{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-weight:600}
+.ckrow input{width:22px;height:22px;flex:none;margin-top:1px}
+#ckst:empty{display:none}
+.n.ckok{box-shadow:0 0 0 2px var(--ok)}
+.n.ckmiss{background:var(--flag);color:#fff;border-color:var(--flag)}
 #rst{font-size:18px;padding:0 12px}
 @media(max-width:700px){.transport .grp:first-child{gap:6px}.transport .grp:first-child button{padding:0 10px}}
 </style></head><body>
@@ -260,10 +265,12 @@ body.pv .bar.poff{display:none}
    <div class="row"><label for="pst">Raise by</label><input type="range" id="pst" min="5" max="25" step="5" value="10"><output id="opst">10%</output></div>
    <div class="row"><label for="prp">Repeats per step</label><input type="range" id="prp" min="1" max="6" step="1" value="2"><output id="oprp">2</output></div>
    <div class="prow"><label for="pcin">Count-in</label><select id="pcin"><option value="off">Off</option><option value="step" selected>Before each speed step</option><option value="rep">Before every repeat</option></select></div>
+   <label class="ckrow"><input type="checkbox" id="ckon"> Listen with the microphone: raise the speed only after a pass with every note right</label>
+   <p class="hint" id="ckst" role="status"></p>
    <div class="btns" style="margin-top:8px"><button class="pri" id="pgo">Start practice</button><button id="pend">Stop</button></div>
    <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
    <p id="pstat" role="status">Not practising. Speed 100%.</p>
-   <p class="hint">Loops the bars with the metronome on, starting slow and speeding up after each set of repeats. The count-in is one bar of clicks at the new speed; the first pass always gets one unless it is off. With the video loaded, the video slows down too (it can't go below 50%) and waits during the count-in.</p>
+   <p class="hint">Loops the bars with the metronome on, starting slow and speeding up after each set of repeats. The count-in is one bar of clicks at the new speed; the first pass always gets one unless it is off. With the video loaded, the video slows down too (it can't go below 50%) and waits during the count-in. With the microphone check on, the guitar and the video go quiet so only you are heard, every pass starts with a count-in, and only passes with every note heard count toward the next speed step. Notes turn green when heard and red when missed.</p>
   </div>
   <div class="card" id="insp"><h2>Selected note <button class="xclose" id="iclose">Close</button></h2><div id="ib"><p class="meta">Nothing selected. Click a fret number in the tab.</p></div></div>
   <div class="card"><h2>Guitar sound</h2>

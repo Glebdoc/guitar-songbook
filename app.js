@@ -284,13 +284,15 @@ function tick(){
   if(when>horizon)break;
   if(!e||e.abs>=endStep){
    if(lp){
+    // With the microphone check: stop at the end of the pass until its last notes are scored (ckPassDone carries on)
+    if(PR.on&&CK.on){if(!CK.wait)CK.wait={at:when,lf};break}
     // In practice, decide the next pass now (not when it starts) so its count-in clicks can be scheduled at the new speed.
     let ci=0;if(PR.on){ci=prNext()?16:0;speedMul=PR.speed;lastSd=stepDur();ug=useG();setTimeout(()=>{vidRate(PR.speed);prStatus()},Math.max(0,(when-ctx.currentTime)*1000))}
     anchorT=when;anchorStep=lf-ci;playStart=lf;nextClick=lf-ci;nextPerc=lf;evi=ev.findIndex(x=>x.abs>=lf);continue}
    if(!ending){ending=true;setTimeout(()=>{ending=false;if(playing)stop()},Math.max(0,(when-ctx.currentTime)*1000+3000))}evi=ev.length;break;
   }
   const hz=humz(e);
-  playNote({...e,vel:e.vel*hz.v},Math.max(ctx.currentTime,when+hz.dt),(ug?G2(e.abs+e.ring)-G2(e.abs):e.ring*sd)*1.05);
+  if(PR.on&&CK.on)ckExpect(e,when);else playNote({...e,vel:e.vel*hz.v},Math.max(ctx.currentTime,when+hz.dt),(ug?G2(e.abs+e.ring)-G2(e.abs):e.ring*sd)*1.05);
   const id=e.id;setTimeout(()=>{const el=$('n'+id);if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),Math.max(120,e.d*lastSd*1000))}},Math.max(0,(when-ctx.currentTime)*1000));
   evi++;
  }
@@ -314,7 +316,9 @@ function showBeat(step){const k=Math.floor(step/4);if(k===lastBeat)return;lastBe
 // so the start of the loop is in place before it, or its count-in, begins.
 function followTo(b){if(b===lastBar)return;const back=b<lastBar;lastBar=b;if($('follow').checked)barToTop($('b'+b),!back&&!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function draw(){
- if(!playing)return;const sd=stepDur();const step=mode==='video'?t2g(vid.currentTime-off()):stepAt(ctx.currentTime);
+ if(!playing)return;
+ if(CK.wait){$('pos').textContent='Checking…';requestAnimationFrame(draw);return}
+ const sd=stepDur();const step=mode==='video'?t2g(vid.currentTime-off()):stepAt(ctx.currentTime);
  showBeat(step);
  if(mode!=='video'&&step<playStart-.01&&step>=anchorStep-.01){$('pos').textContent=`Count-in: ${Math.floor((step-anchorStep)/4)+1}`;followTo(Math.floor(playStart/16))}
  else if(step>=Math.max(0,mode==='video'?-99:playStart)-.01){const b=Math.max(0,Math.min(NB-1,Math.floor(step/16))),t=Math.max(0,step-b*16);
@@ -372,12 +376,92 @@ const savePr=()=>{try{const o={};PRK.forEach(k=>o[k]=$(k).value);localStorage.se
 function vidRate(m){if(!vid.currentSrc)return;vid.playbackRate=Math.max(.5,Math.min(1,m));$('v_rate').value=vid.playbackRate;$('o_rate').textContent=Math.round(vid.playbackRate*100)+'%'}
 function setSpeed(m){rebase();speedMul=m;lastSd=stepDur();ug=useG();vidRate(m)}
 // A pass of the loop has finished: count it and raise the speed after each set of repeats.
-// Returns whether the next pass should start with a count-in bar.
-function prNext(){
- PR.count++;let up=false;
+// With the microphone check on, only a clean pass (every note heard) counts.
+// Returns whether the next pass should start with a count-in bar (always, with the check on).
+function prNext(clean=true){
+ if(clean)PR.count++;let up=false;
  if(PR.count>=pv('prp')){PR.count=0;const tgt=pv('pg')/100;if(PR.speed<tgt-1e-6){PR.speed=Math.min(tgt,PR.speed+pv('pst')/100);up=true}}
- const m=$('pcin').value;return m==='rep'||(m==='step'&&up);
+ const m=$('pcin').value;return CK.on||m==='rep'||(m==='step'&&up);
 }
+// ---------- play-along check (microphone) ----------
+// Every note the arrangement expects in a pass is looked for in the microphone's spectrum near its time:
+// the note's pitch, measured over a few of its harmonics, has to stand above the semitones on either side
+// and rise at that moment (so a note still ringing from before doesn't count). Chords are checked note by note.
+// While listening, the playback guitar and the video's sound are silent; the metronome stays.
+const CK={on:false,an:null,buf:null,stream:null,timer:null,exp:[],lats:[],wait:null,last:null,thr:6,vm:false};
+window.songbookCheck=CK; // for inspecting the check from the browser console
+const midiF=p=>440*Math.pow(2,(p-69)/12);
+const ckMsg=t=>{$('ckst').textContent=t};
+async function ckMic(){
+ if(CK.an)return true;
+ initAudio();ctx.resume?.();
+ try{CK.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){ckMsg(`The microphone isn't available (${e.name}). Allow it for this site to use the check.`);return false}
+ // two views of the microphone: a long window (170 ms) fine enough to tell semitones apart,
+ // and a short one (43 ms) quick enough to catch each pluck, even of a note that is still ringing
+ const mk=n=>{const an=ctx.createAnalyser();an.fftSize=n;an.smoothingTimeConstant=0;an.minDecibels=-120;an.maxDecibels=0;return an};
+ const src=ctx.createMediaStreamSource(CK.stream);CK.an=mk(8192);CK.an2=mk(2048);src.connect(CK.an);src.connect(CK.an2);
+ CK.buf=new Float32Array(CK.an.frequencyBinCount);CK.buf2=new Float32Array(CK.an2.frequencyBinCount);
+ CK.timer=setInterval(ckFrame,20);ckMsg('Listening.');return true;
+}
+function ckStopMic(){clearInterval(CK.timer);CK.timer=null;CK.stream?.getTracks().forEach(t=>t.stop());CK.stream=null;CK.an=CK.an2=null}
+const db=v=>v>-140?v:-140;
+// pitch level in the long window: mean dB over up to 4 harmonics far enough from the next semitone to tell apart
+function ckSal(p){
+ const b=CK.buf,bw=ctx.sampleRate/CK.an.fftSize,f0=midiF(p);let s=0,n=0;
+ for(let h=1;h<=12&&n<4;h++){const f=f0*h;if(f>5000)break;if(f*.0595/bw<1.6)continue;const i=Math.floor(f/bw);s+=db(Math.max(b[i],b[i+1]));n++}
+ return n?s/n:-140;
+}
+// energy around the note's first harmonics in the short window, for spotting the pluck
+function ckNrg(p){
+ const b=CK.buf2,bw=ctx.sampleRate/CK.an2.fftSize,f0=midiF(p);let s=0,n=0;
+ for(let h=1;h<=6;h++){const f=f0*h;if(f>5000)break;const i=Math.floor(f/bw);s+=db(Math.max(b[i],b[i+1]));n++}
+ return s/n;
+}
+// the microphone trails what the speaker plays by the output and input delays: learnt from the plucks it hears
+function ckLat(){if(CK.lats.length<6)return (ctx.outputLatency||ctx.baseLatency||0)+.05;const a=[...CK.lats].sort((x,y)=>x-y);return Math.max(0,a[a.length>>1]-.02)}
+function ckExpect(e,when){
+ if(e.v==='v'||e.mute||($('solo').checked&&e.v!=='m'))return;
+ $('n'+e.id)?.classList.remove('ckok','ckmiss');
+ CK.exp.push({p:e.p,T:when,id:e.id,b:e.b,t:e.t,h:[],on:null,pk:false,done:false,hit:false,bd:-99,br:-99});
+}
+function ckMark(x,ok){x.done=true;x.hit=ok;$('n'+x.id)?.classList.add(ok?'ckok':'ckmiss')}
+// A note counts when, near its time, (1) it is plucked: energy at its harmonics jumps by 3.5 dB within ~100 ms,
+// and (2) its pitch is there: it stands 6 dB above both neighbouring semitones and well above the noise floor.
+function ckFrame(){
+ if(!CK.an)return;CK.an.getFloatFrequencyData(CK.buf);CK.an2.getFloatFrequencyData(CK.buf2);
+ const now=ctx.currentTime,L=ckLat(),early=.12,late=CK.lats.length>=6?.3:.6,b=CK.buf,bw=ctx.sampleRate/CK.an.fftSize;
+ const lv=[];for(let i=Math.ceil(80/bw),j=Math.floor(4000/bw),k=Math.max(1,(j-i)>>7);i<j;i+=k)lv.push(db(b[i]));lv.sort((x,y)=>x-y);const floor=lv[lv.length>>1];
+ for(const x of CK.exp){
+  if(x.done)continue;const a=x.T+L-early,z=x.T+L+late;
+  if(now<a-.15)continue;
+  const e=ckNrg(x.p);x.h.push([now,e]);while(x.h.length&&x.h[0][0]<now-.12)x.h.shift();
+  if(now<a)continue;
+  const lo=Math.min(...x.h.filter(h=>h[0]<now-.025).map(h=>h[1]));
+  if(isFinite(lo)){x.br=Math.max(x.br,e-lo);if(x.on==null&&e-lo>=3.5&&now<=z){x.on=now;CK.lats.push(now-x.T);if(CK.lats.length>30)CK.lats.shift()}}
+  const s=ckSal(x.p),d=s-Math.max(ckSal(x.p-1),ckSal(x.p+1));x.bd=Math.max(x.bd,d);
+  if(d>=CK.thr&&s>floor+12)x.pk=true;
+  if(x.on!=null&&x.pk)ckMark(x,true);
+  else if(now>z+.15)ckMark(x,false);
+ }
+ if(CK.wait&&(CK.exp.every(x=>x.done)||now>CK.wait.at+1.5)){CK.exp.forEach(x=>{if(!x.done)ckMark(x,false)});ckPassDone()}
+}// the pass has been scored: decide the next one and start it, always with a count-in
+function ckPassDone(){
+ const w=CK.wait;CK.wait=null;if(!w||!PR.on)return;
+ const bad=CK.exp.filter(x=>!x.hit),tot=CK.exp.length;CK.prev=CK.exp;CK.exp=[];
+ CK.last={tot,bad:bad.length,bars:[...new Set(bad.map(x=>x.b+1))]};
+ prNext(!bad.length);
+ if(w.video){setSpeed(PR.speed);prStatus();vidCountIn(w.lf);return}
+ speedMul=PR.speed;lastSd=stepDur();ug=useG();vidRate(PR.speed);
+ anchorT=ctx.currentTime+.12;anchorStep=w.lf-16;playStart=w.lf;nextClick=w.lf-16;nextPerc=w.lf;evi=ev.findIndex(x=>x.abs>=w.lf);if(evi<0)evi=ev.length;
+ prStatus();
+}
+function ckReset(){CK.exp=[];CK.wait=null;document.querySelectorAll('.ckok,.ckmiss').forEach(x=>x.classList.remove('ckok','ckmiss'))}
+function ckEnd(){ckReset();CK.on=false;CK.last=null;ckStopMic();if(CK.vm){vid.muted=false;CK.vm=false}ckMsg('')}
+$('ckon').addEventListener('change',()=>{try{localStorage.setItem(KEY+'-ck',$('ckon').checked?'1':'')}catch(e){}
+ if(!$('ckon').checked&&CK.on){const w=CK.wait;CK.on=false;if(w){CK.wait=w;CK.exp.forEach(x=>{if(!x.done)ckMark(x,false)});ckPassDone()}if(CK.vm){vid.muted=false;CK.vm=false}ckMsg('Check off: takes effect now. The guitar plays again.')}
+ else if($('ckon').checked&&PR.on)ckMsg('Starts with the next Start practice or ⏮.')});
+try{$('ckon').checked=localStorage.getItem(KEY+'-ck')==='1'}catch(e){}
 // With the video: hold it at the loop start, click one bar at its current speed, then let it run.
 let ciTimers=[];
 function vidCountIn(fromStep){
@@ -390,23 +474,31 @@ function vidCountIn(fromStep){
 function prStatus(){
  const pct=Math.round(PR.speed*100),tgt=pv('pg'),bpm=Math.round((+$('tempo').value||SONG.tempo)*PR.speed);
  const span=Math.max(1,tgt-pv('ps'));$('pbar').style.width=!PR.on?'0%':Math.min(100,Math.max(0,(pct-pv('ps'))/span*100))+'%';
- $('pstat').textContent=!PR.on?`Not practising. Speed ${Math.round(speedMul*100)}%.`:pct>=tgt?`Target reached: ${pct}% (${bpm} bpm). Keep looping or stop.`:`Speed ${pct}% (${bpm} bpm) · repeat ${PR.count+1} of ${pv('prp')} · next ${Math.min(tgt,pct+pv('pst'))}%`+(vid.currentSrc&&$('sync').checked&&PR.speed<.5?' · video held at 50%':'');
+ $('pstat').textContent=!PR.on?`Not practising. Speed ${Math.round(speedMul*100)}%.`:pct>=tgt?`Target reached: ${pct}% (${bpm} bpm). Keep looping or stop.`:`Speed ${pct}% (${bpm} bpm) · ${CK.on?'clean pass':'repeat'} ${PR.count+1} of ${pv('prp')} · next ${Math.min(tgt,pct+pv('pst'))}%`+(vid.currentSrc&&$('sync').checked&&PR.speed<.5?' · video held at 50%':'');
+ const l=CK.on&&CK.last;
+ if(l)ckMsg(!l.tot?'Last pass: no notes to check.':!l.bad?`Last pass: all ${l.tot} notes right.`:`Last pass: ${l.bad} of ${l.tot} notes missed (bar${l.bars.length>1?'s':''} ${l.bars.join(', ')}), marked in red. Same speed again.`);
 }
 function startPractice(){
+ // the microphone has to be granted (from this click) before the first pass
+ if($('ckon').checked&&!CK.an){ckMic().then(ok=>{if(!ok)$('ckon').checked=false;startPractice()});return}
+ ckReset();CK.last=null;CK.on=$('ckon').checked&&!!CK.an;
+ if(CK.on&&!vid.muted){vid.muted=true;CK.vm=true}
  let a=Math.max(1,Math.min(NB,pv('pf'))),b=Math.max(a,Math.min(NB,pv('pt')));$('pf').value=a;$('pt').value=b;savePr();
  $('lf').value=a;$('lt').value=b;$('loop').checked=true;markLoop();$('met').checked=true;
  setView(true);
- PR.on=true;placePrac();PR.count=0;PR.speed=pv('ps')/100;const ci=$('pcin').value!=='off';
+ PR.on=true;placePrac();PR.count=0;PR.speed=pv('ps')/100;const ci=CK.on||$('pcin').value!=='off';
  if(synced()){stopSync();vid.pause();setSpeed(PR.speed);if(ci)vidCountIn((a-1)*16);else{vid.currentTime=Math.max(0,g2t((a-1)*16)+off()-.3);vplay()}}
  else{stop();speedMul=PR.speed;start(a-1,ci||$('cin').checked)}
  $('pgo').textContent='Restart';markHard();prStatus();barToTop($('b'+(a-1)),false);
 }
-function endPractice(){PR.on=false;ciTimers.forEach(clearTimeout);ciTimers=[];if(playing){mode==='video'?vid.pause():stop()}setSpeed(1);$('pgo').textContent='Start practice';prStatus();if(document.body.classList.contains('pv')){placePrac();barToTop($('pracpage'),false)}}
+function endPractice(){PR.on=false;ckEnd();ciTimers.forEach(clearTimeout);ciTimers=[];if(playing){mode==='video'?vid.pause():stop()}setSpeed(1);$('pgo').textContent='Start practice';prStatus();if(document.body.classList.contains('pv')){placePrac();barToTop($('pracpage'),false)}}
 $('pgo').onclick=startPractice;$('pend').onclick=endPractice;
 // Restart: back to the beginning and play. In practice that is the first bar of the practised range, at the current speed, with the count-in if it is on;
 // otherwise bar 1, or the loop start when looping.
 function restart(){
- const ci=PR.on?$('pcin').value!=='off':$('cin').checked;
+ if(PR.on&&$('ckon').checked&&!CK.on){startPractice();return} // check switched on mid-practice: start it properly
+ if(PR.on)ckReset();
+ const ci=PR.on?(CK.on||$('pcin').value!=='off'):$('cin').checked;
  const from=PR.on?pv('pf')-1:($('loop').checked?+$('lf').value-1:0);
  if(PR.on)PR.count=0;
  if(synced()){stopSync();vid.pause();if(PR.on&&ci)vidCountIn(from*16);else{vid.currentTime=Math.max(0,g2t(from*16)+off()-.3);vplay()}}
@@ -571,11 +663,13 @@ function tickSync(){
  if(!playing||vid.paused)return;const now=vid.currentTime,rate=vid.playbackRate||1,o=off();
  const lf=(+$('lf').value-1)*16,lt=(+$('lt').value)*16;
  if($('loop').checked&&lt>lf&&now>=g2t(lt)+o){
+  if(PR.on&&CK.on){vid.pause();CK.wait={at:ctx.currentTime,lf,video:true};return}
   if(PR.on){const ci=prNext();setSpeed(PR.speed);prStatus();if(ci){vidCountIn(lf);return}}
   vid.currentTime=Math.max(0,g2t(lf)+o-.15);return}
  while(evi<ev.length){const e=ev[evi],te=g2t(e.abs)+o;if(te>now+.2*rate)break;
   const when=ctx.currentTime+(te-now)/rate;
-  if(when>=ctx.currentTime-.03){const dur=(g2t(e.abs+e.ring)-g2t(e.abs))/rate*1.05;const hz=humz(e);const r=playNote({...e,vel:e.vel*hz.v},Math.max(ctx.currentTime,when+hz.dt/rate),dur);if(r)active.push(r);
+  if(when>=ctx.currentTime-.03&&PR.on&&CK.on)ckExpect(e,when);
+  else if(when>=ctx.currentTime-.03){const dur=(g2t(e.abs+e.ring)-g2t(e.abs))/rate*1.05;const hz=humz(e);const r=playNote({...e,vel:e.vel*hz.v},Math.max(ctx.currentTime,when+hz.dt/rate),dur);if(r)active.push(r);
    const id=e.id;setTimeout(()=>{const el=$('n'+id);if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),180)}},Math.max(0,(when-ctx.currentTime)*1000))}
   evi++}
  while($('met').checked&&nextClickV<GRID.length-1){const te=g2t(nextClickV)+o;if(te>now+.2*rate)break;const when=ctx.currentTime+(te-now)/rate;if(when>=ctx.currentTime-.03)click(Math.max(ctx.currentTime,when),nextClickV%16===0);nextClickV+=4}
